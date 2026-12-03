@@ -29,7 +29,7 @@ test('fetchApiJson explains when a host returns a page instead of JSON', async (
   try {
     await assert.rejects(
       fetchApiJson('/api/health'),
-      /returned a non-JSON response.*route.*API/
+      /returned a non-JSON response.*instead of the API/
     );
   } finally {
     globalThis.fetch = originalFetch;
