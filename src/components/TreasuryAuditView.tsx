@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Download, Search } from 'lucide-react';
 import type { WalletAuditResponse } from '../types/market';
+import { fetchApiJson } from '../lib/api';
 import {
   formatCompactUsd,
   formatPercent,
@@ -45,15 +46,11 @@ export const TreasuryAuditView: React.FC<TreasuryAuditViewProps> = ({
     try {
       const headers: Record<string, string> = {};
       if (userApiKey) headers['x-cg-user-key'] = userApiKey;
-      const res = await fetch(
+      const data = await fetchApiJson<WalletAuditResponse>(
         `/api/wallet?address=${encodeURIComponent(trimmed)}`,
         { headers }
       );
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to audit Solana wallet');
-      }
-      setAudit(data as WalletAuditResponse);
+      setAudit(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to audit address');
     } finally {
@@ -62,9 +59,8 @@ export const TreasuryAuditView: React.FC<TreasuryAuditViewProps> = ({
   };
 
   useEffect(() => {
-    fetch('/api/wallet/samples')
-      .then((r) => r.json())
-      .then((d) => setSamples(d.samples || []))
+    fetchApiJson<{ samples: SampleAddress[] }>('/api/wallet/samples')
+      .then((data) => setSamples(data.samples || []))
       .catch(() => setSamples([]));
   }, []);
 
