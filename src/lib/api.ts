@@ -27,7 +27,7 @@ export async function fetchApiJson<T>(
           : input.url;
     const endpoint = String(requestUrl).split('?')[0];
     const contentType = response.headers.get('content-type') || 'unknown content type';
-    const preview = body.replace(/\\s+/g, ' ').trim().slice(0, 120);
+    const preview = body.replace(/\s+/g, ' ').trim().slice(0, 120);
 
     throw new Error(
       `Pressmark API route ${endpoint} returned a non-JSON response (HTTP ${response.status}, ${contentType}). The host is likely serving an HTML error/SPA page instead of the API. Deploy the Express API server and route /api/* to it. Response: ${preview}`
