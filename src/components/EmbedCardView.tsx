@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { StoryDossier } from '../types/market';
+import { fetchApiJson } from '../lib/api';
 import {
   computeHolderConcentration,
   computeLiquidityProfile,
@@ -32,12 +33,7 @@ export const EmbedCardView: React.FC<EmbedCardViewProps> = ({
     if (mint) qs.set('mint', mint);
     qs.set('days', String(days));
 
-    fetch(`/api/story?${qs.toString()}`)
-      .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error || 'Failed to load live chart');
-        return d as StoryDossier;
-      })
+    fetchApiJson<StoryDossier>(`/api/story?${qs.toString()}`)
       .then(setDossier)
       .catch((e) => setError(e instanceof Error ? e.message : 'Load error'));
   }, [coinId, mint, days]);
