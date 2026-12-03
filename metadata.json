@@ -1,0 +1,6 @@
+{
+  "name": "Pressmark",
+  "description": "Institution-grade Solana market analytics, on-chain issuer verification, and live embeddable data stories powered by CoinGecko API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
