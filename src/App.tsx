@@ -12,21 +12,12 @@ import { TopBar, type WorkspaceTab } from './components/TopBar';
 import { TreasuryAuditView } from './components/TreasuryAuditView';
 import type { DeskCategory, DeskResponse, StoryDossier } from './types/market';
 import { fetchApiJson } from './lib/api';
-import { connectSolanaWallet, getInjectedSolanaWallets, signSolanaMessage, type DetectedSolanaWallet } from './lib/solanaWallet';
-
-interface SolanaProvider {
-  isPhantom?: boolean;
-  publicKey?: { toString: () => string };
-  connect: () => Promise<{ publicKey: { toString: () => string } }>;
-  disconnect?: () => Promise<void>;
-  signMessage?: (msg: Uint8Array, encoding?: string) => Promise<{ signature: Uint8Array }>;
-}
-
-declare global {
-  interface Window {
-    solana?: SolanaProvider;
-  }
-}
+import {
+  connectSolanaWallet,
+  getInjectedSolanaWallets,
+  signSolanaMessage,
+  type DetectedSolanaWallet,
+} from './lib/solanaWallet';
 
 export default function App() {
   const searchParams =
