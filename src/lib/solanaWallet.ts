@@ -107,7 +107,9 @@ export async function connectSolanaWallet(
   wallet: DetectedSolanaWallet
 ): Promise<string> {
   const response = await wallet.provider.connect();
-  const address = publicKeyToAddress(response?.publicKey ?? wallet.provider.publicKey);
+  const returnedPublicKey =
+    response && typeof response === 'object' ? response.publicKey : undefined;
+  const address = publicKeyToAddress(returnedPublicKey ?? wallet.provider.publicKey);
 
   if (!address) {
     throw new Error(
