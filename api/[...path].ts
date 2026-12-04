@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Request, Response } from 'express';
 import type { Express } from 'express';
 
@@ -16,12 +17,20 @@ async function loadApiApp(): Promise<Express> {
   return appPromise;
 }
 
+function getVercelRequestId(req: IncomingMessage): string | undefined {
+  const value = req.headers['x-vercel-id'];
+  return Array.isArray(value) ? value[0] : value;
+}
+
 /**
- * Lazy initialization keeps module-import/bootstrap failures inside the
- * handler, where they can be logged and returned as JSON instead of killing
- * the Vercel function before it can respond.
+ * Vercel passes Node IncomingMessage/ServerResponse objects. Express decorates
+ * them only after app(req, res) starts, so bootstrap errors must use Node's
+ * response methods rather than Express-only res.status()/res.json().
  */
-export default async function handler(req: Request, res: Response): Promise<void> {
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
   try {
     const app = await loadApiApp();
 
@@ -31,7 +40,7 @@ export default async function handler(req: Request, res: Response): Promise<void
       res.once('close', complete);
 
       try {
-        app(req, res);
+        app(req as Request, res as Response);
       } catch (error) {
         reject(error);
       }
@@ -40,14 +49,13 @@ export default async function handler(req: Request, res: Response): Promise<void
     console.error('[Pressmark] API function initialization/request failed', error);
 
     if (!res.headersSent) {
-      res.status(500).json({
+      const payload = {
         error: 'Pressmark API failed to initialize or handle this request.',
-        requestId: req.header('x-vercel-id') || undefined,
-        detail:
-          process.env.NODE_ENV === 'development' && error instanceof Error
-            ? error.message
-            : undefined,
-      });
+        requestId: getVercelRequestId(req),
+      };
+      res.statusCode = 500;
+      res.setHeader('content-type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify(payload));
     }
   }
 }
