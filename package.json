@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build",
+    "build": "npm run build:api && vite build",
     "start": "NODE_ENV=production tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/insights.test.ts src/utils/api.test.ts src/utils/solanaWallet.test.ts"
+    "test": "tsx --test src/utils/insights.test.ts src/utils/api.test.ts src/utils/solanaWallet.test.ts",
+    "build:api": "esbuild src/server/app.ts --bundle --platform=node --format=esm --packages=external --target=node22 --outfile=api/_pressmark-app.js"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
