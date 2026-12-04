@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import {
   Connection,
   PublicKey,
@@ -210,7 +210,7 @@ export function createApiApp() {
     res.status(404).json({ error: 'Pressmark API endpoint not found.' });
   });
 
-  const apiErrorHandler: express.ErrorRequestHandler = (error, req, res, next) => {
+  const apiErrorHandler: ErrorRequestHandler = (error, req, res, next) => {
     console.error(`[Pressmark API] ${req.method} ${req.originalUrl}`, error);
 
     if (res.headersSent) {
