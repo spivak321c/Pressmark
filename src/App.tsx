@@ -11,20 +11,13 @@ import { StoryStudio } from './components/StoryStudio';
 import { TopBar, type WorkspaceTab } from './components/TopBar';
 import { TreasuryAuditView } from './components/TreasuryAuditView';
 import type { DeskCategory, DeskResponse, StoryDossier } from './types/market';
-
-interface SolanaProvider {
-  isPhantom?: boolean;
-  publicKey?: { toString: () => string };
-  connect: () => Promise<{ publicKey: { toString: () => string } }>;
-  disconnect?: () => Promise<void>;
-  signMessage?: (msg: Uint8Array, encoding?: string) => Promise<{ signature: Uint8Array }>;
-}
-
-declare global {
-  interface Window {
-    solana?: SolanaProvider;
-  }
-}
+import { fetchApiJson } from './lib/api';
+import {
+  connectSolanaWallet,
+  getInjectedSolanaWallets,
+  signSolanaMessage,
+  type DetectedSolanaWallet,
+} from './lib/solanaWallet';
 
 export default function App() {
   const searchParams =
@@ -77,12 +70,20 @@ function MainWorkspace() {
   });
 
   const publishSectionRef = useRef<HTMLDivElement | null>(null);
+  const walletRef = useRef<DetectedSolanaWallet | null>(null);
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((d) => setHasServerKey(Boolean(d.hasServerCgKey)))
-      .catch(() => setHasServerKey(false));
+    let active = true;
+    fetchApiJson<{ hasServerCgKey: boolean }>('/api/health')
+      .then((data) => {
+        if (active) setHasServerKey(Boolean(data.hasServerCgKey));
+      })
+      .catch(() => {
+        if (active) setHasServerKey(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const fetchDesk = useCallback(
@@ -92,12 +93,11 @@ function MainWorkspace() {
       try {
         const headers: Record<string, string> = {};
         if (userApiKey) headers['x-cg-user-key'] = userApiKey;
-        const res = await fetch(`/api/desk?category=${encodeURIComponent(category)}`, {
-          headers,
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load CoinGecko market desk');
-        setDeskData(data as DeskResponse);
+        const data = await fetchApiJson<DeskResponse>(
+          `/api/desk?category=${encodeURIComponent(category)}`,
+          { headers }
+        );
+        setDeskData(data);
       } catch (err) {
         setDeskError(
           err instanceof Error ? err.message : 'Unable to fetch market desk'
@@ -122,10 +122,10 @@ function MainWorkspace() {
         const headers: Record<string, string> = {};
         if (userApiKey) headers['x-cg-user-key'] = userApiKey;
 
-        const res = await fetch(`/api/story?${qs.toString()}`, { headers });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load asset dossier');
-        setDossier(data as StoryDossier);
+        const data = await fetchApiJson<StoryDossier>(`/api/story?${qs.toString()}`, {
+          headers,
+        });
+        setDossier(data);
       } catch (err) {
         setStoryError(
           err instanceof Error ? err.message : 'Unable to load asset story'
@@ -158,52 +158,62 @@ function MainWorkspace() {
   const handleSearchLookup = async (query: string) => {
     const headers: Record<string, string> = {};
     if (userApiKey) headers['x-cg-user-key'] = userApiKey;
-    const res = await fetch(`/api/lookup?q=${encodeURIComponent(query)}`, { headers });
-    const data = await res.json();
+    const data = await fetchApiJson<{
+      results?: Array<{ coinId: string | null; mint: string | null; symbol: string; name: string }>;
+    }>(`/api/lookup?q=${encodeURIComponent(query)}`, { headers });
     return data.results || [];
   };
 
   const handleWalletAction = async () => {
     setWalletNotice(null);
-    const provider = window.solana;
-    if (provider?.connect) {
-      try {
-        const resp = await provider.connect();
-        const addr = resp.publicKey.toString();
-        setWalletAddress(addr);
-        setActiveTab('treasury');
-        return;
-      } catch {
-        setWalletNotice('Wallet connection declined. Paste any Solana address below to audit.');
-        setActiveTab('treasury');
-        return;
-      }
+    const wallet = getInjectedSolanaWallets()[0];
+
+    if (!wallet) {
+      const embedded = window.self !== window.top;
+      setWalletNotice(
+        embedded
+          ? 'No wallet provider is available inside this embedded preview. Open Pressmark in a normal browser tab with the Solflare extension enabled.'
+          : 'No Solana wallet provider was detected. Install or enable the Solflare browser extension, then reload Pressmark.'
+      );
+      setActiveTab('treasury');
+      return;
     }
-    setWalletNotice(
-      'No browser wallet extension detected. Paste any Solana address below or pick a verified treasury example.'
-    );
-    setActiveTab('treasury');
+
+    try {
+      const address = await connectSolanaWallet(wallet);
+      walletRef.current = wallet;
+      setWalletAddress(address);
+      setWalletNotice(`Connected to ${wallet.name}.`);
+      setActiveTab('treasury');
+    } catch (error) {
+      setWalletNotice(
+        error instanceof Error
+          ? `Could not connect to ${wallet.name}: ${error.message}`
+          : `Could not connect to ${wallet.name}. Unlock the wallet and try again.`
+      );
+      setActiveTab('treasury');
+    }
   };
 
   const handleSignAttestation = async (
     targetDossier: StoryDossier,
     headline: string
   ): Promise<string | null> => {
-    const provider = window.solana;
-    if (!provider?.connect || !provider?.signMessage) {
-      await handleWalletAction();
+    const wallet = walletRef.current || getInjectedSolanaWallets()[0];
+    if (!wallet) {
       throw new Error(
-        'Connect a Solana browser wallet (Phantom, Solflare, or Backpack) to sign an on-chain attestation, or copy the Solana Blink URL to sign externally.'
+        'No Solana wallet was detected. Open Pressmark in a normal browser tab with the Solflare extension enabled, or copy the Blink URL to sign externally.'
       );
     }
-    const resp = await provider.connect();
-    const pubkey = resp.publicKey.toString();
+
+    const pubkey = await connectSolanaWallet(wallet);
+    walletRef.current = wallet;
     setWalletAddress(pubkey);
 
     const payload = `Pressmark Brief Attestation\nAsset: ${targetDossier.asset.symbol}\nMint: ${targetDossier.asset.mint || 'multi-chain'}\nHeadline: ${headline}\nTimestamp: ${new Date().toISOString()}\nSource: CoinGecko API`;
     const encoded = new TextEncoder().encode(payload);
-    const signed = await provider.signMessage(encoded, 'utf8');
-    const hexSig = Array.from(signed.signature)
+    const signature = await signSolanaMessage(wallet, encoded);
+    const hexSig = Array.from(signature)
       .slice(0, 24)
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
