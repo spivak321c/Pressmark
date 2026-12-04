@@ -27,7 +27,7 @@ npm run build
 npm start
 ```
 
-The production server listens on `process.env.PORT` (defaulting to `3000` locally), so it is compatible with Google Cloud Run. The same API routes are also exposed as a Vercel serverless function through `api/[...path].ts`.
+The production server listens on `process.env.PORT` (defaulting to `3000` locally), so it is compatible with Google Cloud Run. For Vercel, `npm run build` first bundles the local Express API dependency graph into `api/_pressmark-app.js`; the catch-all serverless function imports this generated bundle so no loose TypeScript source paths need to be resolved at runtime.
 
 ---
 
@@ -61,6 +61,6 @@ When `COINGECKO_API_KEY` is configured in `.env` (or supplied per-session in Dat
 After deploying, open `/api/health` on the same domain as the frontend. It must return JSON with `ok: true`. If it returns an HTML page or a hosting-provider 404, the frontend is not reaching the Pressmark Node API.
 
 - **Google Cloud Run:** deploy the Node server with `npm start`. Cloud Run supplies `PORT`; Pressmark listens on it automatically. Set `COINGECKO_API_KEY` and `SOLANA_RPC_URL` as server-side environment variables when needed.
-- **Vercel:** the repository includes a catch-all Node function for `/api/*` and a rewrite for `/actions.json`. Set the same environment variables in the Vercel project and redeploy after changing them.
+- **Vercel:** the repository includes a catch-all Node function for `/api/*` and a rewrite for `/actions.json`. Its local server modules are bundled with esbuild before Vercel packages the function. Set the same environment variables in the Vercel project and redeploy after changing them.
 
 The frontend now reports a clear API-routing error when a host returns HTML/text instead of JSON, rather than exposing a raw JSON parse exception.
