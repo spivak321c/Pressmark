@@ -210,5 +210,20 @@ export function createApiApp() {
     res.status(404).json({ error: 'Pressmark API endpoint not found.' });
   });
 
+  const apiErrorHandler: express.ErrorRequestHandler = (error, req, res, next) => {
+    console.error(`[Pressmark API] ${req.method} ${req.originalUrl}`, error);
+
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+
+    res.status(500).json({
+      error: 'Pressmark API request failed unexpectedly.',
+      requestId: req.header('x-vercel-id') || undefined,
+    });
+  };
+  app.use(apiErrorHandler);
+
   return app;
 }
