@@ -1,9 +1,19 @@
 @import "tailwindcss";
 
-@theme {
+@theme inline {
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-background: #fbf9f5;
+  --color-foreground: #141413;
+  --color-card: #ffffff;
+  --color-muted: #f3efe6;
+  --color-muted-foreground: #736f66;
+  --color-border: #e2ddd2;
+  --color-input: #d4cec0;
+  --color-primary: #14532d;
+  --color-primary-foreground: #fbf9f5;
+  --color-destructive: #9a3412;
 }
 
 @layer base {

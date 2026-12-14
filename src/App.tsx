@@ -223,7 +223,7 @@ function MainWorkspace() {
   const selectedAssetKey = selectedAsset.coinId || selectedAsset.mint || 'solana';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#141413]">
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
       <TopBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -237,7 +237,7 @@ function MainWorkspace() {
         onWalletAction={handleWalletAction}
       />
 
-      <main className="flex-1 mx-auto w-full max-w-[1400px] px-6 py-7 space-y-7">
+      <main className="mx-auto w-full max-w-[1400px] flex-1 space-y-6 px-4 py-6 sm:space-y-7 sm:px-6 sm:py-7">
         {/* Clean Editorial Masthead */}
         <section className="border-b border-[#E2DDD2] pb-5">
           <div className="max-w-3xl">

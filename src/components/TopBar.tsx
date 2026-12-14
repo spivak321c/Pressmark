@@ -21,8 +21,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   onWalletAction,
 }) => {
   return (
-    <header className="border-b border-[#E2DDD2] bg-[#FBF9F5]">
-      <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-8 px-6 py-4">
+    <header className="border-b border-border bg-background">
+      <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-4 py-3 sm:gap-6 sm:px-6 sm:py-4">
         {/* Zone 1: Single-element brand wordmark */}
         <a
           href="/"
@@ -30,7 +30,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             e.preventDefault();
             onSelectTab('studio');
           }}
-          className="font-serif text-2xl font-semibold tracking-tight text-[#141413] whitespace-nowrap shrink-0"
+          className="shrink-0 whitespace-nowrap font-serif text-xl font-semibold tracking-tight text-[#141413] sm:text-2xl"
         >
           Pressmark
         </a>
@@ -86,11 +86,19 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onWalletAction}
-            className="px-4 py-2 text-xs font-semibold rounded-md bg-[#14532D] text-[#FBF9F5] hover:bg-[#166534] transition-colors whitespace-nowrap shrink-0"
+            className="shrink-0 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:px-4"
           >
-            {walletAddress
-              ? `Wallet · ${formatSolanaAddress(walletAddress)}`
-              : 'Connect Solana Wallet'}
+            {walletAddress ? (
+              <>
+                <span className="sm:hidden">{formatSolanaAddress(walletAddress, 4, 4)}</span>
+                <span className="hidden sm:inline">Wallet · {formatSolanaAddress(walletAddress)}</span>
+              </>
+            ) : (
+              <>
+                <span className="sm:hidden">Connect wallet</span>
+                <span className="hidden sm:inline">Connect Solana Wallet</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -98,13 +106,13 @@ export const TopBar: React.FC<TopBarProps> = ({
       {/* Mobile secondary nav row only on small screens */}
       <nav
         aria-label="Mobile navigation"
-        className="flex md:hidden items-center gap-5 px-6 pb-3 text-xs font-medium text-[#4A4842] overflow-x-auto"
+        className="grid grid-cols-2 gap-x-4 gap-y-2 px-4 pb-3 text-xs font-medium text-muted-foreground md:hidden sm:px-6"
       >
         <button
           type="button"
           onClick={() => onSelectTab('studio')}
           className={`whitespace-nowrap shrink-0 ${
-            activeTab === 'studio' ? 'text-[#14532D] font-semibold' : ''
+            activeTab === 'studio' ? 'border-b border-primary pb-1 font-semibold text-foreground' : 'pb-1'
           }`}
         >
           Research Desk
@@ -113,10 +121,20 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           onClick={() => onSelectTab('treasury')}
           className={`whitespace-nowrap shrink-0 ${
-            activeTab === 'treasury' ? 'text-[#14532D] font-semibold' : ''
+            activeTab === 'treasury' ? 'border-b border-primary pb-1 font-semibold text-foreground' : 'pb-1'
           }`}
         >
           Treasury Audit
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onSelectTab('studio');
+            onJumpToPublish();
+          }}
+          className="whitespace-nowrap shrink-0"
+        >
+          Embed Studio
         </button>
         <button
           type="button"
